@@ -139,17 +139,17 @@ gdb:
 iso: $(ISO)
 
 # --- installation into Composite ----------------------------------------------
-# DESTDIR is simple_vmm/vmm/guest/, where simple_vmm.c INCBINs the image.
-# INSTALL_NAMED=1 installs as vmlinux-<recipe>-<kver>.img beside the others, for a VMM that
-# names its image per composition (VM_GUEST_IMAGE); the default overwrites vmlinux.img.
+# DESTDIR is simple_vmm/vmm/guest/. The installed file keeps its full name --
+# vmlinux-<recipe>-<kver>.img -- so several images can coexist there and a
+# composition script can name the one it wants. Flattening them all to
+# vmlinux.img threw away the only thing distinguishing them.
 DESTDIR ?=
-INSTALL_AS := $(if $(INSTALL_NAMED),vmlinux-$(RECIPE)-$(KVER),vmlinux)
 install: $(IMG) $(MANIFEST)
 	@test -n "$(DESTDIR)" || { echo "usage: make install DESTDIR=<.../simple_vmm/vmm/guest>"; exit 1; }
 	@test -d "$(DESTDIR)" || { echo "ERROR: $(DESTDIR) is not a directory"; exit 1; }
-	@install -m 0644 $(IMG) $(DESTDIR)/$(INSTALL_AS).img
-	@install -m 0644 $(MANIFEST) $(DESTDIR)/$(INSTALL_AS).manifest
-	@echo "Installed $(RECIPE) image -> $(DESTDIR)/$(INSTALL_AS).img"
+	@install -m 0644 $(IMG) $(DESTDIR)/$(notdir $(IMG))
+	@install -m 0644 $(MANIFEST) $(DESTDIR)/$(notdir $(MANIFEST))
+	@echo "Installed -> $(DESTDIR)/$(notdir $(IMG))"
 
 clean:
 	rm -rf $(BUILD)/$(RECIPE) $(IMG) $(ISO) $(MANIFEST)
