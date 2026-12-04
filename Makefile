@@ -8,7 +8,7 @@
 # See README.md for the pipeline and for how this differs from a normal distro.
 
 RECIPE ?= shell
-KVER   ?= 6.6.155
+KVER   ?= 5.15.107
 JOBS   ?= $(shell nproc)
 CC     ?= gcc
 
