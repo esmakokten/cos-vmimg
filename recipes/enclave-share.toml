@@ -1,0 +1,6 @@
+description = "the enclave and the ordinary nginx, each beside a program that never sleeps"
+init        = "run_enclave_share.sh"
+programs    = ["encnginx.c", "tlsbench.c"]
+modules     = ["errandbuf.c"]
+libs        = ["bearssl", "openssl", "nginx", "errand-provider"]
+overlay     = "enclave-nginx"
