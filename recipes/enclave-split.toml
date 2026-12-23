@@ -1,0 +1,10 @@
+# Where the nginx enclave's software cost goes (w12): the enclave, the ordinary nginx and seven
+# variants between them. Needs composition_scripts/vmm_enclave_split.toml. The variants come from the
+# composite tree and are not tracked here; build them into the overlay first:
+#   <composite>/src/components/implementation/enclave/nginx/check/variants.sh <cos-vmimg>/programs/overlays/enclave-nginx/programs
+description = "the nginx enclave's software cost, taken apart"
+init        = "run_enclave_split.sh"
+programs    = ["encnginx.c", "tlsbench.c", "filecheck.c"]
+modules     = ["errandbuf.c"]
+libs        = ["bearssl", "openssl", "nginx", "errand-provider"]
+overlay     = "enclave-nginx"

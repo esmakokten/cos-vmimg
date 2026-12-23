@@ -11,4 +11,4 @@
 *~
 *.swp
 .vscode/
-/programs/overlays/enclave-nginx/programs/hostnginx
+/programs/overlays/enclave-nginx/programs/
