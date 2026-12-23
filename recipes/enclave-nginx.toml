@@ -1,0 +1,9 @@
+# nginx as an enclave (w12): all of nginx runs in a Composite component (errand slot 4); this
+# guest carries it (encnginx) and runs the stock nginx beside it for comparison.
+# Needs composition_scripts/vmm_enclave_nginx.toml.
+description = "nginx in an enclave component against stock nginx in the guest"
+init        = "run_enclave_nginx.sh"
+programs    = ["encnginx.c", "tlsbench.c", "filecheck.c"]
+modules     = ["errandbuf.c"]
+libs        = ["bearssl", "openssl", "nginx", "errand-provider"]
+overlay     = "tls-errand"
