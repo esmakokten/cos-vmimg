@@ -1,7 +1,11 @@
 #!/bin/sh
-# Guest init for the enclave-nginx recipe (w12). The enclave serves port 8443 for the whole boot,
-# the stock nginx port 443; both serve the same files to the same client on this one vCPU, so
-# the arms are alternated size by size. Nothing prints while a client runs.
+# Guest init for the enclave-nginx recipe (w12). Three servers run for the whole boot and serve the
+# same files to the same client on this one vCPU; the arms are alternated size by size:
+#   stock    443   the ordinary nginx
+#   host     8444  the enclave's code, copies and checks in an ordinary process: no crossing
+#   enclave  8443  the same code in the component
+# host - stock is the cost of the software, enclave - host the cost of the crossing. Nothing prints
+# while a client runs.
 set -u
 echo "cos-vmimg: enclave-nginx"
 eval "$(/programs/encnginx info)"
@@ -22,6 +26,8 @@ if wait_port 20FB; then echo "ENCLAVE: listening on 8443"; else
 	echo "ENCLAVE: NOT listening"; cat /nginx/logs/enclave.log; /programs/encnginx stats failed; exec /bin/sh; fi
 /programs/encnginx stats started
 /nginx/sbin/nginx -c /nginx/conf/nginx.conf; wait_port 01BB && echo "STOCK: listening on 443"
+( cd / && exec /programs/hostnginx ) & wait_port 20FC && echo "HOST: listening on 8444"
+port_of() { case $1 in stock) echo 443 ;; host) echo 8444 ;; enclave) echo 8443 ;; esac; }
 
 echo "=== CORRECT: every byte, 200 requests per size"
 for s in 1 4 16 64; do /programs/filecheck 8443 /${s}k.bin /nginx/html/${s}k.bin 200; done
@@ -37,14 +43,14 @@ done
 echo "=== TABLE: 10,000 keep-alive GETs over 10 connections, two rounds, arms alternated"
 for round in 1 2; do
 	for s in 1 4 16 64; do
-		for arm in stock enclave; do
-			[ $arm = stock ] && port=443 || port=8443
+		for arm in stock host enclave; do
+			port=$(port_of $arm)
 			echo "--- TABLE round=$round arm=$arm size=${s}k"
 			/programs/tlsbench -port $port -n 10000 -s $((s * 1024)) -p /${s}k.bin -c 10
 		done
 	done
-	for arm in stock enclave; do
-		[ $arm = stock ] && port=443 || port=8443
+	for arm in stock host enclave; do
+		port=$(port_of $arm)
 		echo "--- TABLE round=$round arm=$arm handshakes"
 		/programs/tlsbench -port $port -n 1000 -s 4096 -p /4k.bin -new
 	done
