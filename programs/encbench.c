@@ -181,7 +181,7 @@ settle(void)
 static int
 cmd_run(long prog, long n)
 {
-	static const char *pname[ENC_NPROGS] = { "P0", "P1", "P2" };
+	static const char *pname[ENC_NPROGS] = { "P0", "P1", "P2", "P3" };
 	struct enc_result br, nr;
 	long c0, c1, r, nb, got, row, ok;
 	unsigned long nnat;

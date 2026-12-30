@@ -1,0 +1,8 @@
+# System calls, and IPC with and without microarchitectural flushing (w13): the empty errand, the
+# system-call bounce (null, getpid, getppid, pread) and the safebox (tlskey SEAL/OPEN), per flush
+# mode. Needs composition_scripts/vmm_flush_bench.toml, whose kernel has the flush control.
+description = "system calls, and IPC with and without microarchitectural flushing"
+init        = "run_flush_bench.sh"
+programs    = ["flushbench.c", "encbench.c", "tlsbench_raw.c"]
+modules     = ["errandbuf.c", "mdsctl.c"]
+libs        = ["openssl"]

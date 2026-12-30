@@ -41,7 +41,7 @@
 #include "libErrand.h"
 #include "tlskey_abi.h"
 
-#define NSAMPLES 100000
+static int nsamples = 100000; /* `tlsbench_raw n <samples>` (w13) */
 #define AAD_LEN 13
 
 static inline uint64_t t_begin(void) { unsigned a, d; asm volatile("lfence\n\trdtsc" : "=a"(a), "=d"(d)); return ((uint64_t)d << 32) | a; }
@@ -304,7 +304,7 @@ main(int argc, char **argv)
 	kid = errand_call(TLSKEY_SLOT, TLSKEY_OP_SETKEY, 1024 * 1024, 16, 0);
 	memset(map + 1024 * 1024, 0, 16);
 	if ((long)kid <= 0) { printf("sweep: SETKEY failed %ld\n", (long)kid); return 1; }
-	printf("sweep: buffer %lu KB mapped, key id %lu, %d samples per point, AAD %d B, nonce 12 B\n", map_len / 1024, kid, NSAMPLES, AAD_LEN);
+	printf("sweep: buffer %lu KB mapped, key id %lu, %d samples per point, AAD %d B, nonce 12 B\n", map_len / 1024, kid, nsamples, AAD_LEN);
 
 	if (!correctness()) { printf("SWEEP RESULT: FAIL (correctness)\n"); return 1; }
 	if (argc > 1 && !strcmp(argv[1], "cold")) {
@@ -313,7 +313,8 @@ main(int argc, char **argv)
 		return r;
 	}
 
-	samples = aligned_alloc(64, NSAMPLES * sizeof(uint64_t));
+	if (argc > 2 && !strcmp(argv[1], "n") && atoi(argv[2]) > 0) nsamples = atoi(argv[2]);
+	samples = aligned_alloc(64, nsamples * sizeof(uint64_t));
 	local   = aligned_alloc(4096, 16384 + 64);
 	for (int i = 0; i < AAD_LEN; i++) aad[i] = (unsigned char)(0x17 + i);
 	for (int i = 0; i < 16384; i++) local[i] = (unsigned char)i;
@@ -324,16 +325,16 @@ main(int argc, char **argv)
 		struct pct ig_seal, ig_open, er_seal, er_open;
 
 		/* in-guest SEAL */
-		for (int i = 0; i < NSAMPLES; i++) {
+		for (int i = 0; i < nsamples; i++) {
 			nonce_of(nonce, ++seq);
 			uint64_t t0 = t_begin();
 			inguest_seal(local, len, nonce, aad);
 			uint64_t t1 = t_end();
 			samples[i] = t1 - t0;
 		}
-		ig_seal = percentiles(samples, NSAMPLES);
+		ig_seal = percentiles(samples, nsamples);
 		/* in-guest OPEN (of a record sealed under the same nonce each time) */
-		for (int i = 0; i < NSAMPLES; i++) {
+		for (int i = 0; i < nsamples; i++) {
 			nonce_of(nonce, ++seq);
 			inguest_seal(local, len, nonce, aad);
 			uint64_t t0 = t_begin();
@@ -342,10 +343,10 @@ main(int argc, char **argv)
 			samples[i] = t1 - t0;
 			if (r) { printf("sweep: in-guest OPEN failed at %zu\n", len); return 1; }
 		}
-		ig_open = percentiles(samples, NSAMPLES);
+		ig_open = percentiles(samples, nsamples);
 		/* errand SEAL: the header is written once, the payload stays in place */
 		memcpy(map + PAYLOAD_OFF, local, len);
-		for (int i = 0; i < NSAMPLES; i++) {
+		for (int i = 0; i < nsamples; i++) {
 			nonce_of(nonce, ++seq);
 			record_hdr(nonce, aad);
 			uint64_t t0 = t_begin();
@@ -354,9 +355,9 @@ main(int argc, char **argv)
 			samples[i] = t1 - t0;
 			if (r) { printf("sweep: errand SEAL failed %ld at %zu\n", r, len); return 1; }
 		}
-		er_seal = percentiles(samples, NSAMPLES);
+		er_seal = percentiles(samples, nsamples);
 		/* errand OPEN */
-		for (int i = 0; i < NSAMPLES; i++) {
+		for (int i = 0; i < nsamples; i++) {
 			nonce_of(nonce, ++seq);
 			record_hdr(nonce, aad);
 			errand_seal(len);
@@ -366,7 +367,7 @@ main(int argc, char **argv)
 			samples[i] = t1 - t0;
 			if (r) { printf("sweep: errand OPEN failed %ld at %zu\n", r, len); return 1; }
 		}
-		er_open = percentiles(samples, NSAMPLES);
+		er_open = percentiles(samples, nsamples);
 
 		printf("SWEEP %6zu SEAL in-guest %8lu %8lu %8lu %10lu\n", len, ig_seal.min, ig_seal.p50, ig_seal.p99, ig_seal.max);
 		printf("SWEEP %6zu SEAL errand   %8lu %8lu %8lu %10lu   diff p50 %+ld\n", len, er_seal.min, er_seal.p50, er_seal.p99, er_seal.max, (long)(er_seal.p50 - ig_seal.p50));
