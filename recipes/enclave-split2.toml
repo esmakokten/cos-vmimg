@@ -1,0 +1,10 @@
+# The rebuilt nginx enclave's overhead, one part at a time (w12): the enclave, the ordinary nginx and
+# nine variants between them, then the cycles inside and around the crossings. Needs
+# composition_scripts/vmm_enclave_split2.toml. Build the variants into the overlay first:
+#   <composite>/src/components/implementation/enclave/nginx/check/variants2.sh <cos-vmimg>/programs/overlays/enclave-split2/programs
+description = "the rebuilt nginx enclave's overhead, one part at a time"
+init        = "run_enclave_split2.sh"
+programs    = ["encnginx.c", "tlsbench.c", "filecheck.c"]
+modules     = ["errandbuf.c"]
+libs        = ["bearssl", "openssl", "nginx", "errand-provider"]
+overlay     = "enclave-split2"

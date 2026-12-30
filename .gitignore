@@ -12,3 +12,4 @@
 *.swp
 .vscode/
 /programs/overlays/enclave-nginx/programs/
+/programs/overlays/enclave-split2/programs/
